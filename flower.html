@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Principito — 23 de abril</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0b0f2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: Georgia, serif;
+  }
+  canvas { display: block; }
+  .quote {
+    max-width: 600px;
+    text-align: center;
+    padding: 0 2rem 3rem;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 1.6s ease, transform 1.6s ease;
+  }
+  .quote.visible { opacity: 1; transform: translateY(0); }
+  .quote p {
+    color: #c8d8f0;
+    font-style: italic;
+    font-size: 17px;
+    line-height: 1.9;
+    margin-bottom: 1rem;
+  }
+
+  #btn {
+  padding: 14px 36px;
+  background: transparent;
+  border: 1px solid #7bafd4;
+  color: #7bafd4;
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-style: italic;
+  border-radius: 40px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.3s, color 0.3s;
+  margin: 2rem 0 1rem;
+}
+
+#btn:hover { background: #7bafd4; color: #0b0f2e; }
+
+  .quote span { color: #8ab8e8; font-size: 13px; letter-spacing: 1px; }
+  .date { margin-top: 1rem; color: #d4c46a; font-size: 13px; letter-spacing: 4px; }
+</style>
+</head>
+<body>
+
+<button id="btn" onclick="iniciar()">Open me</button>
+<canvas id="c" style="display:none"></canvas>
+<div class="quote" id="quote">
+  <p>"Es el tiempo que has dedicado a tu rosa<br>lo que la hace tan importante para ti."</p>
+  <span>— Antoine de Saint-Exupéry, El Principito</span>
+  <div class="date">✦ &nbsp; 23 de abril &nbsp; ✦</div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+canvas.width = 680;
+canvas.height = 560;
+
+const ROSES = [
+  { x: 80,  color: '#7bafd4', dark: '#4a7fbf', delay: 0   },
+  { x: 230, color: '#d4c46a', dark: '#b8a440', delay: 0.6 },
+  { x: 380, color: '#7bafd4', dark: '#4a7fbf', delay: 1.2 },
+  { x: 520, color: '#d4c46a', dark: '#b8a440', delay: 1.8 },
+  { x: 630, color: '#7bafd4', dark: '#4a7fbf', delay: 2.4 },
+];
+
+const stars = Array.from({ length: 70 }, () => ({
+  x: Math.random() * 680,
+  y: Math.random() * 560,
+  r: Math.random() * 1.5 + 0.2,
+  phase: Math.random() * Math.PI * 2,
+}));
+
+let t = 0;
+let quoteShown = false;
+
+function iniciar() {
+  document.getElementById('btn').style.display = 'none';
+  document.getElementById('c').style.display = 'block';
+  requestAnimationFrame(frame);
+}
+
+function easeOut(x) { return 1 - Math.pow(1 - x, 3); }
+function easeInOut(x) { return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2,3)/2; }
+
+function drawBg() {
+  const g = ctx.createLinearGradient(0, 0, 0, 560);
+  g.addColorStop(0, '#060b22');
+  g.addColorStop(1, '#111840');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 680, 560);
+}
+
+function drawStars() {
+  stars.forEach(s => {
+    const a = 0.3 + 0.7 * Math.abs(Math.sin(t * 0.8 + s.phase));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(200,220,255,${a})`;
+    ctx.fill();
+  });
+}
+
+function drawGround() {
+  const g = ctx.createLinearGradient(0, 460, 0, 560);
+  g.addColorStop(0, '#1e2a5e');
+  g.addColorStop(1, '#0d1640');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(340, 530, 360, 80, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawRose(rose, elapsed) {
+  const prog = Math.max(0, elapsed - rose.delay);
+  if (prog <= 0) return;
+
+  const p = Math.min(prog / 2.0, 1);
+  const ep = easeOut(p);
+  const { x, color, dark } = rose;
+  const groundY = 460;
+  const stemLen = 260;
+  const tipY = groundY - stemLen * ep;
+
+  ctx.save();
+
+  // stem with gentle sway
+  const sway = Math.sin(t * 0.6 + x) * 6 * ep;
+  ctx.beginPath();
+  ctx.moveTo(x, groundY);
+  ctx.quadraticCurveTo(x + sway, groundY - stemLen * 0.5, x + sway * 0.5, tipY);
+  ctx.strokeStyle = '#4a7c59';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // leaves
+  if (ep > 0.35) {
+    const lp = easeOut(Math.min((ep - 0.35) / 0.35, 1));
+    const ly1 = groundY - stemLen * 0.38 * ep;
+    const ly2 = groundY - stemLen * 0.62 * ep;
+
+    ctx.save();
+    ctx.translate(x + sway * 0.3, ly1);
+    ctx.rotate(-0.55);
+    ctx.beginPath();
+    ctx.ellipse(-22 * lp, 0, 26 * lp, 10 * lp, -0.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#4a7c59';
+    ctx.globalAlpha = lp;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(x + sway * 0.4, ly1 - 10);
+    ctx.rotate(0.55);
+    ctx.beginPath();
+    ctx.ellipse(20 * lp, 0, 22 * lp, 9 * lp, 0.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#3a6647';
+    ctx.globalAlpha = lp;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(x + sway * 0.6, ly2);
+    ctx.rotate(-0.4);
+    ctx.beginPath();
+    ctx.ellipse(-18 * lp, 0, 20 * lp, 8 * lp, -0.15, 0, Math.PI * 2);
+    ctx.fillStyle = '#3a6647';
+    ctx.globalAlpha = lp * 0.85;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // bloom
+  if (ep > 0.65) {
+    const fp = easeInOut(Math.min((ep - 0.65) / 0.35, 1));
+    ctx.save();
+    ctx.translate(x + sway * 0.5, tipY);
+
+    // outer petals
+    for (let i = 0; i < 7; i++) {
+      const angle = (i / 7) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.ellipse(
+        Math.cos(angle) * 24 * fp,
+        Math.sin(angle) * 20 * fp,
+        24 * fp, 13 * fp,
+        angle, 0, Math.PI * 2
+      );
+      ctx.fillStyle = color;
+      ctx.globalAlpha = fp * 0.85;
+      ctx.fill();
+    }
+
+    // mid petals
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 + 0.3;
+      ctx.beginPath();
+      ctx.ellipse(
+        Math.cos(angle) * 13 * fp,
+        Math.sin(angle) * 11 * fp,
+        15 * fp, 9 * fp,
+        angle, 0, Math.PI * 2
+      );
+      ctx.fillStyle = dark;
+      ctx.globalAlpha = fp * 0.9;
+      ctx.fill();
+    }
+
+    // inner petals
+    for (let i = 0; i < 4; i++) {
+      const angle = (i / 4) * Math.PI * 2 + 0.8;
+      ctx.beginPath();
+      ctx.ellipse(
+        Math.cos(angle) * 6 * fp,
+        Math.sin(angle) * 5 * fp,
+        9 * fp, 6 * fp,
+        angle, 0, Math.PI * 2
+      );
+      ctx.fillStyle = color;
+      ctx.globalAlpha = fp;
+      ctx.fill();
+    }
+
+    // center
+    ctx.beginPath();
+    ctx.arc(0, 0, 10 * fp, 0, Math.PI * 2);
+    ctx.fillStyle = dark;
+    ctx.globalAlpha = fp;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, 5 * fp, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = fp;
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+let start = null;
+
+function frame(ts) {
+  if (!start) start = ts;
+  t = (ts - start) / 1000;
+
+  ctx.clearRect(0, 0, 680, 560);
+  drawBg();
+  drawStars();
+  drawGround();
+  ROSES.forEach(r => drawRose(r, t));
+
+  if (t > 5.5 && !quoteShown) {
+    quoteShown = true;
+    document.getElementById('quote').classList.add('visible');
+  }
+
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
